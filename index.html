@@ -1,0 +1,2028 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Стереометрия 3D — Сечения, метод следов и конструктор фигур</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: rgba(15, 23, 42, 0.9);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #f97316;
+      --accent-hover: #ea580c;
+      --cyan: #06b6d4;
+      --green: #10b981;
+      --danger: #ef4444;
+      --btn-bg: rgba(30, 41, 59, 0.92);
+      --btn-hover: rgba(51, 65, 85, 0.98);
+      --input-bg: #1e293b;
+    }
+
+    body.light {
+      --bg: #f1f5f9;
+      --panel: rgba(255, 255, 255, 0.94);
+      --border: rgba(15, 23, 42, 0.14);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #ea580c;
+      --accent-hover: #c2410c;
+      --cyan: #0284c7;
+      --green: #059669;
+      --danger: #dc2626;
+      --btn-bg: #e2e8f0;
+      --btn-hover: #cbd5e1;
+      --input-bg: #ffffff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      user-select: none;
+    }
+
+    #canvas-container { position: fixed; inset: 0; }
+
+    /* Левая панель */
+    .sidebar {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      bottom: 14px;
+      width: 325px;
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      overflow-y: auto;
+      z-index: 10;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+
+    .sidebar::-webkit-scrollbar { width: 5px; }
+    .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title { font-size: 16px; font-weight: 800; letter-spacing: -0.3px; }
+
+    .icon-btn {
+      background: var(--btn-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .icon-btn:hover { background: var(--btn-hover); }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      background: var(--btn-bg);
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+
+    .slider-group { display: flex; flex-direction: column; gap: 9px; }
+    .slider-row { display: flex; flex-direction: column; gap: 3px; }
+    .slider-header { display: flex; justify-content: space-between; font-size: 12.5px; }
+    .slider-val { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    .presets-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .btn {
+      background: var(--btn-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+      text-align: center;
+    }
+    .btn:hover { background: var(--btn-hover); border-color: var(--accent); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary { background: var(--accent); color: #fff; border: none; }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-active {
+      background: var(--cyan);
+      color: #fff;
+      border-color: transparent;
+    }
+    .btn-active:hover { filter: brightness(1.1); border-color: transparent; }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+
+    .box-card {
+      background: var(--btn-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .coords-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .coord-field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .coord-field input {
+      width: 100%;
+      padding: 5px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      outline: none;
+    }
+    .coord-field input:focus { border-color: var(--cyan); }
+
+    .toggles {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 11px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .toggle-row input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .status-text { font-weight: 700; color: var(--accent); font-size: 12.5px; }
+    .hidden { display: none !important; }
+
+    /* Карточка статистики справа сверху */
+    .stats-card {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 16px;
+      min-width: 230px;
+      z-index: 10;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+    }
+
+    .stat-type {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 5px;
+    }
+
+    .stat-line {
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 3px;
+    }
+    .stat-line b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+    /* Плавающая панель Метод следов снизу */
+    .trace-bar {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      margin-left: 160px;
+      width: min(560px, calc(100vw - 380px));
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--cyan);
+      border-radius: 16px;
+      padding: 14px 18px;
+      z-index: 15;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .trace-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .trace-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    .trace-desc {
+      font-size: 12.5px;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .trace-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .trace-dots {
+      flex: 1;
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    .trace-dot {
+      height: 6px;
+      flex: 1;
+      border-radius: 99px;
+      background: var(--btn-bg);
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .trace-dot.done { background: var(--cyan); }
+    .trace-dot.current { background: var(--accent); }
+
+    .hint-bar {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      color: var(--muted);
+      z-index: 10;
+    }
+
+    #snap-tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: #0f172a;
+      color: #fff;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--accent);
+      transform: translate(12px, -24px);
+      z-index: 25;
+      display: none;
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="snap-tooltip">Середина ребра</div>
+
+  <!-- Левая панель -->
+  <aside class="sidebar">
+    <div class="header">
+      <div class="title">📐 Стереометрия 3D</div>
+      <button id="theme-btn" class="icon-btn" title="Переключить на светлую тему для проектора">☀️ Светлая</button>
+    </div>
+
+    <div>
+      <div class="section-label">Фигура</div>
+      <select id="shape-select">
+        <optgroup label="Многогранники (доступно редактирование)">
+          <option value="rightTetra">Прямоугольный тетраэдр (2 прямые грани)</option>
+          <option value="cube" selected>Куб</option>
+          <option value="box">Прямоугольный параллелепипед</option>
+          <option value="tetrahedron">Правильный тетраэдр</option>
+          <option value="pyramid4">Четырёхугольная пирамида</option>
+          <option value="prism3">Треугольная призма</option>
+          <option value="prism6">Шестиугольная призма</option>
+          <option value="octahedron">Октаэдр</option>
+        </optgroup>
+        <optgroup label="Тела вращения">
+          <option value="cylinder">Цилиндр</option>
+          <option value="cone">Конус (конические сечения)</option>
+          <option value="sphere">Шар (сфера)</option>
+        </optgroup>
+      </select>
+
+      <button id="edit-mode-btn" class="btn" style="width: 100%; margin-top: 7px;">
+        ✏️ Редактор вершин (создать фигуру)
+      </button>
+    </div>
+
+    <!-- Панель конструктора фигуры -->
+    <div id="editor-panel" class="box-card hidden">
+      <div style="font-size: 12px; color: var(--cyan); font-weight: 700;">
+        Выберите любую вершину и перетаскивайте стрелки вдоль осей X, Y, Z.
+      </div>
+
+      <div>
+        <div class="section-label" style="margin-bottom: 4px;">Выбранная вершина</div>
+        <select id="vertex-select"></select>
+      </div>
+
+      <div class="coords-grid">
+        <label class="coord-field">
+          <span>X</span>
+          <input type="number" id="coord-x" step="0.1" />
+        </label>
+        <label class="coord-field">
+          <span>Y</span>
+          <input type="number" id="coord-y" step="0.1" />
+        </label>
+        <label class="coord-field">
+          <span>Z</span>
+          <input type="number" id="coord-z" step="0.1" />
+        </label>
+      </div>
+
+      <div class="presets-grid">
+        <button id="add-vertex-btn" class="btn">+ Вершина</button>
+        <button id="del-vertex-btn" class="btn btn-danger">Удалить</button>
+      </div>
+      <button id="reset-shape-btn" class="btn">Сбросить исходную форму</button>
+    </div>
+
+    <!-- Режим задания сечения -->
+    <div>
+      <div class="section-label">Способ задания сечения</div>
+      <div class="tabs">
+        <button class="tab-btn active" data-mode="sliders">Ползунки</button>
+        <button class="tab-btn" data-mode="points">По 3 точкам</button>
+      </div>
+    </div>
+
+    <!-- Ползунки -->
+    <div id="sliders-panel" class="slider-group">
+      <div class="slider-row">
+        <div class="slider-header">
+          <span>Поворот (азимут)</span>
+          <span class="slider-val" id="val-yaw">45°</span>
+        </div>
+        <input type="range" id="slider-yaw" min="0" max="360" step="1" value="45" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-header">
+          <span>Наклон плоскости</span>
+          <span class="slider-val" id="val-pitch">55°</span>
+        </div>
+        <input type="range" id="slider-pitch" min="0" max="180" step="0.5" value="55" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-header">
+          <span>Сдвиг плоскости</span>
+          <span class="slider-val" id="val-offset">0.00</span>
+        </div>
+        <input type="range" id="slider-offset" min="-1.8" max="1.8" step="0.02" value="0" />
+      </div>
+
+      <div id="presets-container">
+        <div class="section-label" id="presets-title" style="margin-top: 4px;">Типовые сечения</div>
+        <div class="presets-grid" id="presets-grid"></div>
+      </div>
+    </div>
+
+    <!-- 3 точки -->
+    <div id="points-panel" class="box-card hidden">
+      <div>Нажмите на рёбра (или поверхность) фигуры, чтобы указать <b>3 точки M, N, K</b>. Точки автоматически привязываются к вершинам и серединам рёбер.</div>
+      <div class="status-text" id="points-status">Указано точек: 0 из 3</div>
+      <button id="clear-points-btn" class="btn btn-primary">Сбросить точки</button>
+    </div>
+
+    <!-- Метод следов + отображение -->
+    <div class="toggles">
+      <div class="section-label">Обучение и отображение</div>
+      <label class="toggle-row" style="color: var(--cyan); font-weight: 700;">
+        <span>🧭 Пошаговый метод следов</span>
+        <input type="checkbox" id="chk-trace" />
+      </label>
+      <label class="toggle-row">
+        <span>Показать секущую плоскость</span>
+        <input type="checkbox" id="chk-plane" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Скрыть отрезанную часть</span>
+        <input type="checkbox" id="chk-clip" />
+      </label>
+      <label class="toggle-row">
+        <span>Инвертировать срез</span>
+        <input type="checkbox" id="chk-flip" />
+      </label>
+      <label class="toggle-row">
+        <span>Подписи вершин (A, B, C...)</span>
+        <input type="checkbox" id="chk-labels" checked />
+      </label>
+      <button id="reset-cam-btn" class="btn" style="margin-top: 4px;">Сбросить камеру</button>
+    </div>
+  </aside>
+
+  <!-- Карточка статистики -->
+  <div class="stats-card">
+    <div class="section-label">Полученное сечение</div>
+    <div class="stat-type" id="stat-type">Шестиугольник</div>
+    <div class="stat-line"><span>Вершин / тип:</span> <b id="stat-verts">6</b></div>
+    <div class="stat-line"><span>Площадь (отн.):</span> <b id="stat-area">0.00</b></div>
+    <div class="stat-line"><span>Периметр (отн.):</span> <b id="stat-perim">0.00</b></div>
+  </div>
+
+  <!-- Пошаговая панель Метода следов -->
+  <div id="trace-bar" class="trace-bar hidden">
+    <div class="trace-top">
+      <div class="trace-title" id="trace-title">Шаг 1 / 5 — Плоскость основания</div>
+      <button id="close-trace-btn" class="icon-btn" title="Закрыть панель">✕</button>
+    </div>
+    <div class="trace-desc" id="trace-desc">Описание шага</div>
+    <div class="trace-controls">
+      <button id="trace-prev-btn" class="btn">◀ Назад</button>
+      <div class="trace-dots" id="trace-dots">
+        <div class="trace-dot" data-step="1"></div>
+        <div class="trace-dot" data-step="2"></div>
+        <div class="trace-dot" data-step="3"></div>
+        <div class="trace-dot" data-step="4"></div>
+        <div class="trace-dot" data-step="5"></div>
+      </div>
+      <button id="trace-next-btn" class="btn btn-primary">Далее ▶</button>
+    </div>
+  </div>
+
+  <div class="hint-bar">
+    ЛКМ — вращение • Колёсико — масштаб • ПКМ — сдвиг
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { TransformControls } from 'three/addons/controls/TransformControls.js';
+    import { ConvexHull } from 'three/addons/math/ConvexHull.js';
+
+    // === 1. БИБЛИОТЕКА ФИГУР ===
+    function regularPolygon(n, radius, y, angleOffset = 0) {
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        const a = angleOffset + (i * Math.PI * 2) / n;
+        pts.push([+(Math.cos(a) * radius).toFixed(2), y, +(Math.sin(a) * radius).toFixed(2)]);
+      }
+      return pts;
+    }
+
+    const POLY_PRESETS = {
+      rightTetra: {
+        vertices: [
+          [-1.0, -0.9, -0.9],
+          [ 1.2, -0.9, -0.9],
+          [-0.2, -0.9,  1.2],
+          [-1.0,  1.3, -0.9]
+        ],
+        labels: ['A', 'B', 'C', 'S']
+      },
+      cube: {
+        vertices: [
+          [-1, -1,  1], [ 1, -1,  1], [ 1, -1, -1], [-1, -1, -1],
+          [-1,  1,  1], [ 1,  1,  1], [ 1,  1, -1], [-1,  1, -1]
+        ],
+        labels: ['A', 'B', 'C', 'D', 'A₁', 'B₁', 'C₁', 'D₁']
+      },
+      box: {
+        vertices: [
+          [-1.3, -0.8,  0.9], [ 1.3, -0.8,  0.9], [ 1.3, -0.8, -0.9], [-1.3, -0.8, -0.9],
+          [-1.3,  0.8,  0.9], [ 1.3,  0.8,  0.9], [ 1.3,  0.8, -0.9], [-1.3,  0.8, -0.9]
+        ],
+        labels: ['A', 'B', 'C', 'D', 'A₁', 'B₁', 'C₁', 'D₁']
+      },
+      tetrahedron: {
+        vertices: [
+          ...regularPolygon(3, 1.35, -0.8, Math.PI / 6),
+          [0, 1.3, 0]
+        ],
+        labels: ['A', 'B', 'C', 'S']
+      },
+      pyramid4: {
+        vertices: [
+          [-1.1, -0.9,  1.1], [ 1.1, -0.9,  1.1], [ 1.1, -0.9, -1.1], [-1.1, -0.9, -1.1],
+          [0, 1.35, 0]
+        ],
+        labels: ['A', 'B', 'C', 'D', 'S']
+      },
+      prism3: {
+        vertices: [
+          ...regularPolygon(3, 1.25, -1.0, Math.PI / 6),
+          ...regularPolygon(3, 1.25,  1.0, Math.PI / 6)
+        ],
+        labels: ['A', 'B', 'C', 'A₁', 'B₁', 'C₁']
+      },
+      prism6: {
+        vertices: [
+          ...regularPolygon(6, 1.15, -1.0, 0),
+          ...regularPolygon(6, 1.15,  1.0, 0)
+        ],
+        labels: ['A', 'B', 'C', 'D', 'E', 'F', 'A₁', 'B₁', 'C₁', 'D₁', 'E₁', 'F₁']
+      },
+      octahedron: {
+        vertices: [
+          [ 1.35, 0, 0], [0, 0,  1.35], [-1.35, 0, 0], [0, 0, -1.35],
+          [0,  1.35, 0], [0, -1.35, 0]
+        ],
+        labels: ['A', 'B', 'C', 'D', 'S', 'S₁']
+      }
+    };
+
+    const CURVED_SHAPES = new Set(['cylinder', 'cone', 'sphere']);
+
+    const SLICE_PRESETS = {
+      cube: [
+        { name: 'Треугольник', yaw: 45, pitch: 55, offset: 1.15 },
+        { name: 'Трапеция', yaw: 45, pitch: 71, offset: 0.67 },
+        { name: 'Пятиугольник', yaw: 45, pitch: 35, offset: 0.65 },
+        { name: 'Шестиугольник', yaw: 45, pitch: 55, offset: 0.00 }
+      ],
+      cone: [
+        { name: 'Круг', yaw: 0, pitch: 0, offset: 0.00 },
+        { name: 'Эллипс', yaw: 20, pitch: 28, offset: -0.15 },
+        { name: 'Парабола', yaw: 0, pitch: 62.5, offset: 0.00 },
+        { name: 'Гипербола', yaw: 0, pitch: 90, offset: 0.45 },
+        { name: 'Треугольник', yaw: 0, pitch: 90, offset: 0.00 }
+      ],
+      cylinder: [
+        { name: 'Круг', yaw: 0, pitch: 0, offset: 0.00 },
+        { name: 'Эллипс', yaw: 25, pitch: 38, offset: 0.00 },
+        { name: 'Прямоугольник', yaw: 15, pitch: 90, offset: 0.30 },
+        { name: 'Усеч. эллипс', yaw: 25, pitch: 68, offset: 0.35 }
+      ]
+    };
+
+    const POLYGON_NAMES = {
+      0: 'Нет сечения',
+      1: 'Точка (касание)',
+      2: 'Отрезок (касание)',
+      3: 'Треугольник',
+      4: 'Четырёхугольник',
+      5: 'Пятиугольник',
+      6: 'Шестиугольник',
+      7: 'Семиугольник',
+      8: 'Восьмиугольник'
+    };
+
+    // === 2. THREE.JS СЦЕНА ===
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(4.5, 3.4, 4.9);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.localClippingEnabled = true;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+
+    const transformControls = new TransformControls(camera, renderer.domElement);
+    transformControls.setSize(0.72);
+    transformControls.setTranslationSnap(0.1);
+    scene.add(typeof transformControls.getHelper === 'function' ? transformControls.getHelper() : transformControls);
+    transformControls.addEventListener('dragging-changed', (e) => {
+      controls.enabled = !e.value;
+    });
+
+    // Свет
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    dirLight.position.set(5, 8, 6);
+    scene.add(dirLight);
+    const backLight = new THREE.DirectionalLight(0x93c5fd, 0.38);
+    backLight.position.set(-5, -4, -6);
+    scene.add(backLight);
+
+    // Сетка снизу
+    let gridHelper = new THREE.GridHelper(10, 20, 0x334155, 0x1e293b);
+    gridHelper.position.y = -1.65;
+    scene.add(gridHelper);
+
+    // Группы сцены
+    const figureGroup = new THREE.Group();
+    const labelsGroup = new THREE.Group();
+    const sectionGroup = new THREE.Group();
+    const traceGroup = new THREE.Group();
+    const edgeHitGroup = new THREE.Group();
+    const pickedGroup = new THREE.Group();
+    const vertexHandlesGroup = new THREE.Group();
+    scene.add(figureGroup, labelsGroup, sectionGroup, traceGroup, edgeHitGroup, pickedGroup, vertexHandlesGroup);
+
+    // Секущая плоскость (визуал)
+    const planeVisualMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.14,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const planeVisualMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 4.8), planeVisualMat);
+    planeVisualMesh.add(new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.PlaneGeometry(4.8, 4.8)),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5 })
+    ));
+    scene.add(planeVisualMesh);
+
+    const hoverMarker = new THREE.Mesh(
+      new THREE.SphereGeometry(0.065, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    hoverMarker.visible = false;
+    scene.add(hoverMarker);
+
+    // === 3. СОСТОЯНИЕ ПРИЛОЖЕНИЯ ===
+    let isLightTheme = false;
+    let currentShapeKey = 'cube';
+    let isCurved = false;
+
+    let editableVertices = [];
+    let selectedVertexIdx = -1;
+    let editMode = false;
+
+    let currentShapeData = null;
+    let mode = 'sliders';
+    let pickedPoints = [];
+
+    let traceEnabled = false;
+    let traceStep = 5;
+
+    const cuttingPlane = new THREE.Plane(new THREE.Vector3(1, 1, 1).normalize(), 0);
+    const clipPlane = new THREE.Plane();
+    let activeClipPlanes = [];
+
+    let solidMat = null;
+    let edgeMat = null;
+
+    // === 4. УТИЛИТЫ ===
+    function createLabelSprite(text, colorHex, scale = 0.36) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.font = 'bold 54px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = colorHex;
+      ctx.fillText(text, 64, 64);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(scale, scale, 1);
+      sprite.renderOrder = 12;
+      return sprite;
+    }
+
+    function clearGroup(group) {
+      while (group.children.length > 0) {
+        const obj = group.children[0];
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+          else {
+            if (obj.material.map) obj.material.map.dispose();
+            obj.material.dispose();
+          }
+        }
+        group.remove(obj);
+      }
+    }
+
+    function addDashedLine(group, a, b, color, dashSize = 0.12, gapSize = 0.08, opacity = 0.9) {
+      const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
+      const mat = new THREE.LineDashedMaterial({
+        color, dashSize, gapSize, transparent: true, opacity
+      });
+      const line = new THREE.Line(geo, mat);
+      line.computeLineDistances();
+      line.renderOrder = 4;
+      group.add(line);
+      return line;
+    }
+
+    function addSolidTube(group, a, b, radius, color, opacity = 1, order = 5) {
+      const dir = new THREE.Vector3().subVectors(b, a);
+      const len = dir.length();
+      if (len < 1e-4) return;
+      const tube = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius, len, 8),
+        new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity })
+      );
+      tube.position.copy(a).add(b).multiplyScalar(0.5);
+      tube.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      tube.renderOrder = order;
+      group.add(tube);
+    }
+
+    function addPointDot(group, pos, radius, color, label = null, labelColor = null) {
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(radius, 14, 14),
+        new THREE.MeshBasicMaterial({ color })
+      );
+      dot.position.copy(pos);
+      dot.renderOrder = 8;
+      group.add(dot);
+      if (label) {
+        const spr = createLabelSprite(label, labelColor || '#ffffff', 0.34);
+        spr.position.copy(pos).add(new THREE.Vector3(0, 0.22, 0));
+        group.add(spr);
+      }
+    }
+
+    // === 5. ПОСТРОЕНИЕ МНОГОГРАННИКА ЧЕРЕЗ CONVEX HULL ===
+    function rebuildPolyhedronMesh(recreateHandles = false) {
+      const pts = editableVertices.map(v => v.pos);
+      if (pts.length < 4) return;
+
+      let hull;
+      try {
+        hull = new ConvexHull().setFromPoints(pts);
+      } catch (e) {
+        return;
+      }
+      if (!hull.faces || hull.faces.length === 0) return;
+
+      const findIdx = (p) => {
+        const refIdx = pts.indexOf(p);
+        if (refIdx !== -1) return refIdx;
+        return pts.findIndex(v => v.distanceTo(p) < 1e-4);
+      };
+
+      const positions = [];
+      const edgeMap = new Map();
+      const centroid = new THREE.Vector3();
+      pts.forEach(p => centroid.add(p));
+      centroid.divideScalar(pts.length);
+
+      for (const face of hull.faces) {
+        let edge = face.edge;
+        const facePts = [];
+        do {
+          facePts.push(edge.head().point);
+          const p1 = edge.tail().point;
+          const p2 = edge.head().point;
+          const twinFace = edge.twin ? edge.twin.face : null;
+          const isCrease = !twinFace || face.normal.dot(twinFace.normal) < 0.998;
+          if (isCrease) {
+            const i1 = findIdx(p1);
+            const i2 = findIdx(p2);
+            if (i1 !== -1 && i2 !== -1 && i1 !== i2) {
+              const key = i1 < i2 ? `${i1}_${i2}` : `${i2}_${i1}`;
+              if (!edgeMap.has(key)) edgeMap.set(key, [i1, i2]);
+            }
+          }
+          edge = edge.next;
+        } while (edge !== face.edge);
+
+        if (facePts.length === 3) {
+          positions.push(
+            facePts[0].x, facePts[0].y, facePts[0].z,
+            facePts[1].x, facePts[1].y, facePts[1].z,
+            facePts[2].x, facePts[2].y, facePts[2].z
+          );
+        }
+      }
+
+      const edges = Array.from(edgeMap.values());
+      currentShapeData = { vecs: pts, edges };
+
+      clearGroup(figureGroup);
+      clearGroup(edgeHitGroup);
+
+      const solidGeo = new THREE.BufferGeometry();
+      solidGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      solidGeo.computeVertexNormals();
+
+      solidMat = new THREE.MeshPhongMaterial({
+        color: isLightTheme ? 0x3b82f6 : 0x60a5fa,
+        transparent: true,
+        opacity: isLightTheme ? 0.16 : 0.18,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        shininess: 40,
+        clippingPlanes: activeClipPlanes
+      });
+      figureGroup.add(new THREE.Mesh(solidGeo, solidMat));
+
+      const edgePositions = [];
+      for (const [i1, i2] of edges) {
+        const p1 = pts[i1], p2 = pts[i2];
+        edgePositions.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+
+        const dir = new THREE.Vector3().subVectors(p2, p1);
+        const len = dir.length();
+        if (len > 1e-4) {
+          const hitCyl = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.085, 0.085, len, 8),
+            new THREE.MeshBasicMaterial({ visible: false })
+          );
+          hitCyl.position.copy(p1).add(p2).multiplyScalar(0.5);
+          hitCyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+          hitCyl.userData = { p1: p1.clone(), p2: p2.clone() };
+          edgeHitGroup.add(hitCyl);
+        }
+      }
+
+      const edgeGeo = new THREE.BufferGeometry();
+      edgeGeo.setAttribute('position', new THREE.Float32BufferAttribute(edgePositions, 3));
+      edgeMat = new THREE.LineBasicMaterial({
+        color: isLightTheme ? 0x0f172a : 0xe2e8f0,
+        clippingPlanes: activeClipPlanes
+      });
+      figureGroup.add(new THREE.LineSegments(edgeGeo, edgeMat));
+
+      // Подписи вершин
+      if (recreateHandles || labelsGroup.children.length !== editableVertices.length) {
+        clearGroup(labelsGroup);
+        const labelColor = isLightTheme ? '#0f172a' : '#f8fafc';
+        editableVertices.forEach(v => {
+          const dirOut = v.pos.clone().sub(centroid).normalize().multiplyScalar(0.24);
+          const spr = createLabelSprite(v.label, labelColor);
+          spr.position.copy(v.pos).add(dirOut);
+          labelsGroup.add(spr);
+        });
+      } else {
+        editableVertices.forEach((v, idx) => {
+          const dirOut = v.pos.clone().sub(centroid).normalize().multiplyScalar(0.24);
+          labelsGroup.children[idx].position.copy(v.pos).add(dirOut);
+        });
+      }
+
+      // Сферы-ручки для редактирования вершин
+      if (recreateHandles) {
+        transformControls.detach();
+        clearGroup(vertexHandlesGroup);
+        editableVertices.forEach((v, idx) => {
+          const handle = new THREE.Mesh(
+            new THREE.SphereGeometry(0.095, 16, 16),
+            new THREE.MeshBasicMaterial({ color: idx === selectedVertexIdx ? 0x06b6d4 : 0xfacc15 })
+          );
+          handle.position.copy(v.pos);
+          handle.userData = { vertexIdx: idx };
+          handle.renderOrder = 9;
+          vertexHandlesGroup.add(handle);
+        });
+        vertexHandlesGroup.visible = editMode;
+        syncVertexDropdown();
+        if (editMode && selectedVertexIdx >= 0 && selectedVertexIdx < vertexHandlesGroup.children.length) {
+          selectVertex(selectedVertexIdx);
+        }
+      }
+
+      updatePlaneAndSection();
+    }
+
+    // === 6. ПОСТРОЕНИЕ ТЕЛ ВРАЩЕНИЯ ===
+    function buildCurvedShape(key) {
+      clearGroup(figureGroup);
+      clearGroup(labelsGroup);
+      clearGroup(edgeHitGroup);
+      clearGroup(vertexHandlesGroup);
+      transformControls.detach();
+
+      solidMat = new THREE.MeshPhongMaterial({
+        color: isLightTheme ? 0x3b82f6 : 0x60a5fa,
+        transparent: true,
+        opacity: isLightTheme ? 0.2 : 0.22,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        shininess: 60,
+        clippingPlanes: activeClipPlanes
+      });
+
+      edgeMat = new THREE.LineBasicMaterial({
+        color: isLightTheme ? 0x0f172a : 0xe2e8f0,
+        transparent: true,
+        opacity: 0.75,
+        clippingPlanes: activeClipPlanes
+      });
+
+      const SEG = 72;
+
+      if (key === 'cylinder') {
+        const R = 1.05, H = 2.2, yBot = -1.1, yTop = 1.1;
+        figureGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, SEG, 1, false), solidMat));
+
+        const vecs = [];
+        const edges = [];
+        for (let i = 0; i < SEG; i++) {
+          const a = (i / SEG) * Math.PI * 2;
+          vecs.push(new THREE.Vector3(Math.cos(a) * R, yBot, Math.sin(a) * R));
+        }
+        for (let i = 0; i < SEG; i++) {
+          const a = (i / SEG) * Math.PI * 2;
+          vecs.push(new THREE.Vector3(Math.cos(a) * R, yTop, Math.sin(a) * R));
+        }
+        for (let i = 0; i < SEG; i++) {
+          const next = (i + 1) % SEG;
+          edges.push([i, next], [SEG + i, SEG + next], [i, SEG + i]);
+        }
+
+        const linePts = [];
+        for (let i = 0; i < SEG; i++) {
+          const next = (i + 1) % SEG;
+          linePts.push(vecs[i], vecs[next], vecs[SEG + i], vecs[SEG + next]);
+        }
+        for (let k = 0; k < 4; k++) {
+          const idx = Math.floor((k * SEG) / 4);
+          linePts.push(vecs[idx], vecs[SEG + idx]);
+        }
+        figureGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(linePts), edgeMat));
+
+        const hitMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(R, R, H, 32, 1, false),
+          new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })
+        );
+        edgeHitGroup.add(hitMesh);
+
+        currentShapeData = { vecs, edges, curvedMeta: { type: 'cylinder', R, yBot, yTop }, hitMesh };
+      }
+
+      if (key === 'cone') {
+        const R = 1.25, yBot = -1.1, yTop = 1.3, H = yTop - yBot;
+        const mesh = new THREE.Mesh(new THREE.ConeGeometry(R, H, SEG, 1, false), solidMat);
+        mesh.position.y = (yBot + yTop) / 2;
+        figureGroup.add(mesh);
+
+        const vecs = [];
+        const edges = [];
+        for (let i = 0; i < SEG; i++) {
+          const a = (i / SEG) * Math.PI * 2;
+          vecs.push(new THREE.Vector3(Math.cos(a) * R, yBot, Math.sin(a) * R));
+        }
+        const apexIdx = SEG;
+        const apex = new THREE.Vector3(0, yTop, 0);
+        vecs.push(apex);
+
+        for (let i = 0; i < SEG; i++) {
+          const next = (i + 1) % SEG;
+          edges.push([i, next], [i, apexIdx]);
+        }
+
+        const linePts = [];
+        for (let i = 0; i < SEG; i++) {
+          linePts.push(vecs[i], vecs[(i + 1) % SEG]);
+        }
+        for (let k = 0; k < 4; k++) {
+          linePts.push(vecs[Math.floor((k * SEG) / 4)], apex);
+        }
+        figureGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(linePts), edgeMat));
+
+        const spr = createLabelSprite('S', isLightTheme ? '#0f172a' : '#f8fafc');
+        spr.position.set(0, yTop + 0.24, 0);
+        labelsGroup.add(spr);
+
+        const hitMesh = new THREE.Mesh(
+          new THREE.ConeGeometry(R, H, 32, 1, false),
+          new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })
+        );
+        hitMesh.position.y = (yBot + yTop) / 2;
+        edgeHitGroup.add(hitMesh);
+
+        const sinAlpha = R / Math.hypot(R, H);
+        currentShapeData = { vecs, edges, curvedMeta: { type: 'cone', R, H, yBot, yTop, apex, sinAlpha }, hitMesh };
+      }
+
+      if (key === 'sphere') {
+        const R = 1.3;
+        figureGroup.add(new THREE.Mesh(new THREE.SphereGeometry(R, 48, 32), solidMat));
+
+        const linePts = [];
+        for (let i = 0; i < SEG; i++) {
+          const a1 = (i / SEG) * Math.PI * 2;
+          const a2 = ((i + 1) / SEG) * Math.PI * 2;
+          linePts.push(
+            new THREE.Vector3(Math.cos(a1) * R, 0, Math.sin(a1) * R),
+            new THREE.Vector3(Math.cos(a2) * R, 0, Math.sin(a2) * R),
+            new THREE.Vector3(Math.cos(a1) * R, Math.sin(a1) * R, 0),
+            new THREE.Vector3(Math.cos(a2) * R, Math.sin(a2) * R, 0),
+            new THREE.Vector3(0, Math.sin(a1) * R, Math.cos(a1) * R),
+            new THREE.Vector3(0, Math.sin(a2) * R, Math.cos(a2) * R)
+          );
+        }
+        figureGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(linePts), edgeMat));
+
+        const hitMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(R, 32, 24),
+          new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })
+        );
+        edgeHitGroup.add(hitMesh);
+
+        currentShapeData = { vecs: [], edges: [], curvedMeta: { type: 'sphere', R }, hitMesh };
+      }
+
+      updatePlaneAndSection();
+    }
+
+    // === 7. ВЫБОР ФИГУРЫ ===
+    function loadShape(key) {
+      currentShapeKey = key;
+      isCurved = CURVED_SHAPES.has(key);
+
+      const editBtn = document.getElementById('edit-mode-btn');
+      if (isCurved) {
+        setEditMode(false);
+        editBtn.disabled = true;
+        editBtn.textContent = '✏️ Редактор вершин (только многогранники)';
+      } else {
+        editBtn.disabled = false;
+        editBtn.textContent = editMode ? '✅ Завершить редактирование' : '✏️ Редактор вершин (создать фигуру)';
+      }
+
+      renderSlicePresets(key);
+      pickedPoints = [];
+      renderPickedPoints();
+
+      if (isCurved) {
+        buildCurvedShape(key);
+      } else {
+        const def = POLY_PRESETS[key];
+        editableVertices = def.vertices.map((v, i) => ({
+          pos: new THREE.Vector3(v[0], v[1], v[2]),
+          label: def.labels[i] || `V${i + 1}`
+        }));
+        selectedVertexIdx = 0;
+        rebuildPolyhedronMesh(true);
+      }
+    }
+
+    function renderSlicePresets(key) {
+      const container = document.getElementById('presets-container');
+      const grid = document.getElementById('presets-grid');
+      const list = SLICE_PRESETS[key];
+
+      if (!list) {
+        container.classList.add('hidden');
+        return;
+      }
+
+      container.classList.remove('hidden');
+      grid.innerHTML = '';
+      list.forEach(p => {
+        const btn = document.createElement('button');
+        btn.className = 'btn';
+        btn.textContent = p.name;
+        btn.addEventListener('click', () => {
+          document.getElementById('slider-yaw').value = p.yaw;
+          document.getElementById('slider-pitch').value = p.pitch;
+          document.getElementById('slider-offset').value = p.offset;
+          document.getElementById('val-yaw').textContent = `${p.yaw}°`;
+          document.getElementById('val-pitch').textContent = `${p.pitch}°`;
+          document.getElementById('val-offset').textContent = p.offset.toFixed(2);
+          updatePlaneAndSection();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    // === 8. РАСЧЁТ СЕЧЕНИЯ ===
+    function computeCrossSection(plane) {
+      if (!currentShapeData) return [];
+
+      if (currentShapeData.curvedMeta?.type === 'sphere') {
+        const R = currentShapeData.curvedMeta.R;
+        const d = plane.constant;
+        if (Math.abs(d) > R + 1e-4) return [];
+        const center = plane.normal.clone().multiplyScalar(-d);
+        if (Math.abs(d) >= R - 1e-3) return [center];
+
+        const r = Math.sqrt(Math.max(0, R * R - d * d));
+        const n = plane.normal.clone().normalize();
+        const ref = Math.abs(n.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+        const u = new THREE.Vector3().crossVectors(ref, n).normalize();
+        const v = new THREE.Vector3().crossVectors(n, u).normalize();
+
+        const pts = [];
+        const N = 64;
+        for (let i = 0; i < N; i++) {
+          const a = (i / N) * Math.PI * 2;
+          pts.push(
+            center.clone()
+              .addScaledVector(u, Math.cos(a) * r)
+              .addScaledVector(v, Math.sin(a) * r)
+          );
+        }
+        return pts;
+      }
+
+      const { vecs, edges } = currentShapeData;
+      const pts = [];
+      const EPS = 1e-4;
+
+      for (const [i1, i2] of edges) {
+        const p1 = vecs[i1], p2 = vecs[i2];
+        const d1 = plane.distanceToPoint(p1);
+        const d2 = plane.distanceToPoint(p2);
+
+        if (Math.abs(d1) < EPS) pts.push(p1.clone());
+        if (Math.abs(d2) < EPS) pts.push(p2.clone());
+        if ((d1 > EPS && d2 < -EPS) || (d1 < -EPS && d2 > EPS)) {
+          const t = d1 / (d1 - d2);
+          pts.push(new THREE.Vector3().lerpVectors(p1, p2, t));
+        }
+      }
+
+      const unique = [];
+      for (const p of pts) {
+        if (!unique.some(u => u.distanceTo(p) < 1e-3)) unique.push(p);
+      }
+      if (unique.length < 3) return unique;
+
+      const center = new THREE.Vector3();
+      unique.forEach(p => center.add(p));
+      center.divideScalar(unique.length);
+
+      const n = plane.normal.clone().normalize();
+      const ref = Math.abs(n.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+      const uAxis = new THREE.Vector3().crossVectors(ref, n).normalize();
+      const vAxis = new THREE.Vector3().crossVectors(n, uAxis).normalize();
+
+      unique.sort((a, b) => {
+        const da = a.clone().sub(center);
+        const db = b.clone().sub(center);
+        return Math.atan2(da.dot(vAxis), da.dot(uAxis)) - Math.atan2(db.dot(vAxis), db.dot(uAxis));
+      });
+
+      return unique;
+    }
+
+    function classifySection(polyPoints, plane) {
+      const n = polyPoints.length;
+      if (n === 0) return { name: 'Нет сечения', vertsText: '0' };
+      if (n === 1) return { name: 'Точка (касание)', vertsText: '1' };
+      if (n === 2) return { name: 'Отрезок (касание)', vertsText: '2' };
+
+      const meta = currentShapeData.curvedMeta;
+      if (!meta) {
+        return { name: POLYGON_NAMES[n] || `${n}-угольник`, vertsText: String(n) };
+      }
+
+      const ny = Math.abs(plane.normal.y);
+
+      if (meta.type === 'sphere') {
+        const isGreat = Math.abs(plane.constant) < 0.05;
+        return { name: isGreat ? 'Большой круг' : 'Круг', vertsText: 'Кривая' };
+      }
+
+      if (meta.type === 'cylinder') {
+        const hitsCap = polyPoints.some(p => Math.abs(p.y - meta.yTop) < 0.03 || Math.abs(p.y - meta.yBot) < 0.03);
+        if (ny > 0.995) return { name: 'Круг', vertsText: 'Кривая' };
+        if (ny < 0.025) return { name: 'Прямоугольник', vertsText: '4' };
+        if (hitsCap) return { name: 'Усечённый эллипс', vertsText: 'Кривая' };
+        return { name: 'Эллипс', vertsText: 'Кривая' };
+      }
+
+      if (meta.type === 'cone') {
+        const hitsApex = Math.abs(plane.distanceToPoint(meta.apex)) < 0.05;
+        const hitsBase = polyPoints.some(p => Math.abs(p.y - meta.yBot) < 0.03);
+
+        if (hitsApex && hitsBase) return { name: 'Треугольник', vertsText: '3' };
+        if (ny > 0.995) return { name: 'Круг', vertsText: 'Кривая' };
+        if (!hitsBase) return { name: 'Эллипс', vertsText: 'Кривая' };
+
+        const diff = ny - meta.sinAlpha;
+        if (Math.abs(diff) <= 0.03) return { name: 'Парабола (сегмент)', vertsText: 'Кривая' };
+        if (diff > 0.03) return { name: 'Усечённый эллипс', vertsText: 'Кривая' };
+        return { name: 'Гипербола (ветвь)', vertsText: 'Кривая' };
+      }
+
+      return { name: `${n}-угольник`, vertsText: String(n) };
+    }
+
+    function renderSection(polyPoints, plane, showFullSection = true) {
+      clearGroup(sectionGroup);
+
+      const statType = document.getElementById('stat-type');
+      const statVerts = document.getElementById('stat-verts');
+      const statArea = document.getElementById('stat-area');
+      const statPerim = document.getElementById('stat-perim');
+
+      const cls = classifySection(polyPoints, plane);
+      statType.textContent = cls.name;
+      statVerts.textContent = cls.vertsText;
+
+      const n = polyPoints.length;
+      if (n < 3) {
+        statArea.textContent = '0.00';
+        statPerim.textContent = n === 2 ? polyPoints[0].distanceTo(polyPoints[1]).toFixed(2) : '0.00';
+        if (showFullSection) {
+          polyPoints.forEach(p => addPointDot(sectionGroup, p, 0.055, 0xf97316));
+        }
+        return;
+      }
+
+      let area = 0, perim = 0;
+      const triVerts = [];
+      const p0 = polyPoints[0];
+
+      for (let i = 0; i < n; i++) {
+        const curr = polyPoints[i];
+        const next = polyPoints[(i + 1) % n];
+        perim += curr.distanceTo(next);
+
+        if (i >= 1 && i < n - 1) {
+          const p1 = polyPoints[i], p2 = polyPoints[i + 1];
+          triVerts.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+          area += 0.5 * new THREE.Vector3().subVectors(p1, p0)
+            .cross(new THREE.Vector3().subVectors(p2, p0)).length();
+        }
+      }
+
+      statArea.textContent = area.toFixed(2);
+      statPerim.textContent = perim.toFixed(2);
+
+      if (!showFullSection) return;
+
+      const fillGeo = new THREE.BufferGeometry();
+      fillGeo.setAttribute('position', new THREE.Float32BufferAttribute(triVerts, 3));
+      const fillMesh = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({
+        color: 0xf97316,
+        transparent: true,
+        opacity: 0.56,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2
+      }));
+      fillMesh.renderOrder = 2;
+      sectionGroup.add(fillMesh);
+
+      if (isCurved) {
+        const borderPts = [...polyPoints, polyPoints[0]];
+        const line = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(borderPts),
+          new THREE.LineBasicMaterial({ color: 0xf97316 })
+        );
+        line.renderOrder = 3;
+        sectionGroup.add(line);
+      } else {
+        for (let i = 0; i < n; i++) {
+          addSolidTube(sectionGroup, polyPoints[i], polyPoints[(i + 1) % n], 0.022, 0xf97316, 1, 3);
+          addPointDot(sectionGroup, polyPoints[i], 0.048, isLightTheme ? 0xc2410c : 0xffedd5);
+        }
+      }
+    }
+
+    // === 9. ПОШАГОВЫЙ МЕТОД СЛЕДОВ ===
+    function intersectSegmentLineWithPlane(p1, p2, plane) {
+      const dir = new THREE.Vector3().subVectors(p2, p1);
+      const denom = plane.normal.dot(dir);
+      if (Math.abs(denom) < 1e-4) return null;
+      const t = -(plane.normal.dot(p1) + plane.constant) / denom;
+      return p1.clone().addScaledVector(dir, t);
+    }
+
+    function intersect2DLinesXZ(a1, a2, L0, Ldir) {
+      const dx = a2.x - a1.x;
+      const dz = a2.z - a1.z;
+      const det = dx * Ldir.z - dz * Ldir.x;
+      if (Math.abs(det) < 1e-4) return null;
+      const u = ((L0.x - a1.x) * Ldir.z - (L0.z - a1.z) * Ldir.x) / det;
+      return new THREE.Vector3(a1.x + u * dx, a1.y, a1.z + u * dz);
+    }
+
+    function renderTraceMethod(plane, polyPoints, planeActive) {
+      clearGroup(traceGroup);
+      const traceBar = document.getElementById('trace-bar');
+
+      if (!traceEnabled) {
+        traceBar.classList.add('hidden');
+        return true;
+      }
+
+      traceBar.classList.remove('hidden');
+      const titleEl = document.getElementById('trace-title');
+      const descEl = document.getElementById('trace-desc');
+
+      document.querySelectorAll('.trace-dot').forEach(dot => {
+        const s = parseInt(dot.dataset.step);
+        dot.classList.toggle('current', s === traceStep);
+        dot.classList.toggle('done', s < traceStep);
+      });
+
+      if (isCurved) {
+        titleEl.textContent = '🧭 Метод следов — только для многогранников';
+        descEl.textContent = 'Для цилиндра, конуса и шара след не строят по рёбрам. Выберите куб, пирамиду или тетраэдр, чтобы увидеть пошаговое построение.';
+        return true;
+      }
+
+      if (!planeActive || polyPoints.length < 3) {
+        titleEl.textContent = '🧭 Метод следов — ожидание сечения';
+        descEl.textContent = 'Укажите 3 точки (или наведите секущую плоскость на фигуру), чтобы начать пошаговое построение методом следов.';
+        return false;
+      }
+
+      const { vecs, edges } = currentShapeData;
+      let minY = Infinity;
+      vecs.forEach(v => { if (v.y < minY) minY = v.y; });
+
+      let baseY = minY;
+      let baseEdges = edges.filter(([i1, i2]) =>
+        Math.abs(vecs[i1].y - baseY) < 0.05 && Math.abs(vecs[i2].y - baseY) < 0.05
+      );
+      if (baseEdges.length < 3) {
+        baseY = 0;
+        baseEdges = edges.filter(([i1, i2]) =>
+          Math.abs(vecs[i1].y - baseY) < 0.05 && Math.abs(vecs[i2].y - baseY) < 0.05
+        );
+      }
+
+      const basePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -baseY);
+
+      const floorGeo = new THREE.PlaneGeometry(8.5, 8.5);
+      const floorMesh = new THREE.Mesh(floorGeo, new THREE.MeshBasicMaterial({
+        color: 0x10b981,
+        transparent: true,
+        opacity: isLightTheme ? 0.1 : 0.09,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      }));
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.position.y = baseY - 0.004;
+      traceGroup.add(floorMesh);
+
+      const floorBorder = new THREE.LineSegments(
+        new THREE.EdgesGeometry(floorGeo),
+        new THREE.LineBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.35 })
+      );
+      floorBorder.rotation.x = -Math.PI / 2;
+      floorBorder.position.y = baseY - 0.004;
+      traceGroup.add(floorBorder);
+
+      const isParallelToBase = Math.abs(plane.normal.y) > 0.992;
+      if (isParallelToBase) {
+        const msgs = {
+          1: ['Шаг 1 / 5 — Плоскость основания Π₀', 'Выделена плоскость основания. Секущая плоскость параллельна основанию.'],
+          2: ['Шаг 2 / 5 — След не существует', 'Поскольку секущая плоскость параллельна основанию Π₀, она с ним не пересекается (след уходит в бесконечность).'],
+          3: ['Шаг 3 / 5 — Параллельные прямые в гранях', 'По теореме о пересечении двух параллельных плоскостей третьей, линии сечения в гранях параллельны рёбрам основания.'],
+          4: ['Шаг 4 / 5 — Вершины сечения на рёбрах', 'Проводим в каждой боковой грани прямые, параллельные сторонам основания, и получаем вершины сечения.'],
+          5: ['Шаг 5 / 5 — Итоговое сечение', 'Полученное сечение подобно основанию фигуры.']
+        };
+        titleEl.textContent = msgs[traceStep][0];
+        descEl.textContent = msgs[traceStep][1];
+        if (traceStep >= 3) {
+          polyPoints.forEach(p => addPointDot(traceGroup, p, 0.06, 0xfacc15));
+        }
+        return traceStep === 5;
+      }
+
+      const nx = plane.normal.x, ny = plane.normal.y, nz = plane.normal.z;
+      const rhs = -(plane.constant + ny * baseY);
+      const denom = nx * nx + nz * nz;
+      const L0 = new THREE.Vector3((nx * rhs) / denom, baseY, (nz * rhs) / denom);
+      const Ldir = new THREE.Vector3(-nz, 0, nx).normalize();
+
+      const MAX_DIST = 6.2;
+      const xRays = [];
+      const yBaseHits = [];
+
+      if (mode === 'points' && pickedPoints.length === 3) {
+        const pairs = [[0, 1], [1, 2], [0, 2]];
+        for (const [a, b] of pairs) {
+          const p1 = pickedPoints[a], p2 = pickedPoints[b];
+          if (Math.abs(p1.y - baseY) < 0.04 && Math.abs(p2.y - baseY) < 0.04) continue;
+          const hit = intersectSegmentLineWithPlane(p1, p2, basePlane);
+          if (hit && hit.length() < MAX_DIST) xRays.push({ p1, p2, hit });
+        }
+      }
+
+      const sideRays = [];
+      for (let i = 0; i < polyPoints.length; i++) {
+        const s1 = polyPoints[i];
+        const s2 = polyPoints[(i + 1) % polyPoints.length];
+        if (Math.abs(s1.y - baseY) < 0.04 && Math.abs(s2.y - baseY) < 0.04) continue;
+        const hit = intersectSegmentLineWithPlane(s1, s2, basePlane);
+        if (hit && hit.length() < MAX_DIST) {
+          const isEndpoint = hit.distanceTo(s1) < 0.05 || hit.distanceTo(s2) < 0.05;
+          sideRays.push({ p1: s1, p2: s2, hit, isEndpoint });
+        }
+      }
+
+      for (const [i1, i2] of baseEdges) {
+        const b1 = vecs[i1], b2 = vecs[i2];
+        const hit = intersect2DLinesXZ(b1, b2, L0, Ldir);
+        if (hit && hit.length() < MAX_DIST) {
+          const seg = new THREE.Vector3().subVectors(b2, b1);
+          const t = new THREE.Vector3().subVectors(hit, b1).dot(seg) / seg.lengthSq();
+          const onSegment = t >= -0.02 && t <= 1.02;
+          yBaseHits.push({ b1, b2, hit, onSegment });
+        }
+      }
+
+      const traceAnchors = [
+        ...xRays.map(r => r.hit),
+        ...sideRays.map(r => r.hit),
+        ...yBaseHits.map(r => r.hit)
+      ];
+      let tMin = -3.4, tMax = 3.4;
+      traceAnchors.forEach(p => {
+        const proj = p.clone().sub(L0).dot(Ldir);
+        tMin = Math.min(tMin, proj - 0.7);
+        tMax = Math.max(tMax, proj + 0.7);
+      });
+      tMin = Math.max(tMin, -6.8);
+      tMax = Math.min(tMax, 6.8);
+
+      const traceStart = L0.clone().addScaledVector(Ldir, tMin);
+      const traceEnd = L0.clone().addScaledVector(Ldir, tMax);
+
+      const primaryRays = xRays.length > 0 ? xRays : sideRays.slice(0, 2);
+      const faintOpacity = traceStep === 5 ? 0.35 : 0.9;
+
+      const startPts = (mode === 'points' && pickedPoints.length === 3)
+        ? pickedPoints
+        : polyPoints.slice(0, 3);
+      if (traceStep >= 1 && traceStep < 5) {
+        startPts.forEach(p => addPointDot(traceGroup, p, 0.068, 0xfacc15));
+      }
+
+      if (traceStep >= 2) {
+        const shownX = [];
+        primaryRays.forEach(r => {
+          const farPt = r.p1.distanceTo(r.hit) > r.p2.distanceTo(r.hit) ? r.p1 : r.p2;
+          addDashedLine(traceGroup, farPt, r.hit, 0xfacc15, 0.13, 0.08, faintOpacity);
+          if (!shownX.some(u => u.distanceTo(r.hit) < 0.08)) {
+            shownX.push(r.hit);
+            addPointDot(
+              traceGroup, r.hit, 0.065, 0x06b6d4,
+              traceStep < 5 ? `X${shownX.length}` : null, '#06b6d4'
+            );
+          }
+        });
+      }
+
+      if (traceStep >= 3) {
+        addSolidTube(traceGroup, traceStart, traceEnd, 0.022, 0x06b6d4, traceStep === 5 ? 0.45 : 0.95, 5);
+        const lLabel = createLabelSprite('l (след)', '#06b6d4', 0.55);
+        lLabel.position.copy(traceEnd).add(new THREE.Vector3(0, 0.25, 0));
+        traceGroup.add(lLabel);
+      }
+
+      if (traceStep >= 4) {
+        yBaseHits.forEach((item, idx) => {
+          if (!item.onSegment) {
+            const nearEnd = item.b1.distanceTo(item.hit) < item.b2.distanceTo(item.hit) ? item.b1 : item.b2;
+            addDashedLine(traceGroup, nearEnd, item.hit, 0x10b981, 0.12, 0.08, faintOpacity);
+          }
+          addPointDot(
+            traceGroup, item.hit, 0.058, 0x10b981,
+            (!item.onSegment && traceStep === 4) ? `Y${idx + 1}` : null, '#10b981'
+          );
+        });
+
+        sideRays.forEach(r => {
+          if (!r.isEndpoint) {
+            const farPt = r.p1.distanceTo(r.hit) > r.p2.distanceTo(r.hit) ? r.p1 : r.p2;
+            addDashedLine(traceGroup, farPt, r.hit, 0xf97316, 0.12, 0.08, faintOpacity);
+          }
+        });
+
+        if (traceStep === 4) {
+          polyPoints.forEach(p => addPointDot(traceGroup, p, 0.062, 0xf97316));
+        }
+      }
+
+      const stepTexts = {
+        1: [
+          'Шаг 1 / 5 — Плоскость основания Π₀ и исходные точки',
+          'Выделена плоскость основания (зелёная плоскость) и исходные точки сечения. Задача — найти линию пересечения секущей плоскости с плоскостью основания (след).'
+        ],
+        2: [
+          'Шаг 2 / 5 — Построение точек следа X₁, X₂',
+          'Проводим прямые через точки в боковых гранях (жёлтый пунктир) до их пересечения с плоскостью основания Π₀. Получаем опорные точки следа X.'
+        ],
+        3: [
+          'Шаг 3 / 5 — Построение следа секущей плоскости (прямая l)',
+          'Через найденные точки на плоскости основания проводим прямую l (голубая линия). Это след — линия пересечения секущей плоскости с плоскостью основания.'
+        ],
+        4: [
+          'Шаг 4 / 5 — Пересечение следа с рёбрами основания и достроение',
+          'Продлеваем рёбра основания до пересечения со следом l (точки Y). Из этих точек проводим вспомогательные лучи в боковых гранях — они определяют недостающие вершины сечения.'
+        ],
+        5: [
+          'Шаг 5 / 5 — Итоговое сечение',
+          'Соединяем найденные вершины в гранях многогранника и выделяем получившийся многоугольник. Вспомогательные линии оставлены полупрозрачными для наглядности.'
+        ]
+      };
+
+      titleEl.textContent = stepTexts[traceStep][0];
+      descEl.textContent = stepTexts[traceStep][1];
+
+      return traceStep === 5;
+    }
+
+    // === 10. ОБНОВЛЕНИЕ ПЛОСКОСТИ И ВСЕЙ СЦЕНЫ ===
+    function updatePlaneAndSection() {
+      if (!currentShapeData) return;
+
+      const showPlane = document.getElementById('chk-plane').checked;
+      const enableClip = document.getElementById('chk-clip').checked;
+      const flipClip = document.getElementById('chk-flip').checked;
+
+      let planeActive = true;
+
+      if (mode === 'sliders') {
+        const yaw = THREE.MathUtils.degToRad(parseFloat(document.getElementById('slider-yaw').value));
+        const pitch = THREE.MathUtils.degToRad(parseFloat(document.getElementById('slider-pitch').value));
+        const offset = parseFloat(document.getElementById('slider-offset').value);
+
+        const nx = Math.sin(pitch) * Math.cos(yaw);
+        const ny = Math.cos(pitch);
+        const nz = Math.sin(pitch) * Math.sin(yaw);
+        cuttingPlane.set(new THREE.Vector3(nx, ny, nz).normalize(), -offset);
+      } else {
+        if (pickedPoints.length === 3) {
+          const [a, b, c] = pickedPoints;
+          const cross = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
+          if (cross.length() < 1e-4) planeActive = false;
+          else cuttingPlane.setFromCoplanarPoints(a, b, c);
+        } else {
+          planeActive = false;
+        }
+      }
+
+      planeVisualMesh.visible = showPlane && planeActive && (!traceEnabled || traceStep === 5);
+
+      if (planeActive) {
+        const coplanarPt = new THREE.Vector3();
+        cuttingPlane.coplanarPoint(coplanarPt);
+        planeVisualMesh.position.copy(coplanarPt);
+        planeVisualMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), cuttingPlane.normal);
+
+        const poly = computeCrossSection(cuttingPlane);
+        const showFull = renderTraceMethod(cuttingPlane, poly, true);
+        renderSection(poly, cuttingPlane, showFull);
+
+        if (enableClip && showFull) {
+          clipPlane.copy(cuttingPlane);
+          if (!flipClip) clipPlane.negate();
+          activeClipPlanes = [clipPlane];
+        } else {
+          activeClipPlanes = [];
+        }
+      } else {
+        renderTraceMethod(cuttingPlane, [], false);
+        clearGroup(sectionGroup);
+        document.getElementById('stat-type').textContent = 'Укажите 3 точки';
+        document.getElementById('stat-verts').textContent = '—';
+        document.getElementById('stat-area').textContent = '—';
+        document.getElementById('stat-perim').textContent = '—';
+        activeClipPlanes = [];
+      }
+
+      if (solidMat) solidMat.clippingPlanes = activeClipPlanes;
+      if (edgeMat) edgeMat.clippingPlanes = activeClipPlanes;
+    }
+
+    // === 11. РЕДАКТОР ВЕРШИН ===
+    function setEditMode(enabled) {
+      if (enabled && isCurved) return;
+      editMode = enabled;
+      const btn = document.getElementById('edit-mode-btn');
+      btn.classList.toggle('btn-active', editMode);
+      btn.textContent = editMode ? '✅ Завершить редактирование' : '✏️ Редактор вершин (создать фигуру)';
+      document.getElementById('editor-panel').classList.toggle('hidden', !editMode);
+
+      vertexHandlesGroup.visible = editMode;
+      if (editMode) {
+        hoverMarker.visible = false;
+        snapTooltip.style.display = 'none';
+        if (editableVertices.length > 0) {
+          selectVertex(Math.max(0, Math.min(selectedVertexIdx, editableVertices.length - 1)));
+        }
+      } else {
+        transformControls.detach();
+      }
+    }
+
+    function syncVertexDropdown() {
+      const sel = document.getElementById('vertex-select');
+      sel.innerHTML = '';
+      editableVertices.forEach((v, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = `Вершина ${v.label} (${v.pos.x.toFixed(1)}, ${v.pos.y.toFixed(1)}, ${v.pos.z.toFixed(1)})`;
+        if (idx === selectedVertexIdx) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      document.getElementById('del-vertex-btn').disabled = editableVertices.length <= 4;
+    }
+
+    function syncCoordInputs() {
+      if (selectedVertexIdx < 0 || selectedVertexIdx >= editableVertices.length) return;
+      const p = editableVertices[selectedVertexIdx].pos;
+      document.getElementById('coord-x').value = p.x.toFixed(1);
+      document.getElementById('coord-y').value = p.y.toFixed(1);
+      document.getElementById('coord-z').value = p.z.toFixed(1);
+      const opt = document.getElementById('vertex-select').options[selectedVertexIdx];
+      if (opt) {
+        opt.textContent = `Вершина ${editableVertices[selectedVertexIdx].label} (${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)})`;
+      }
+    }
+
+    function selectVertex(idx) {
+      if (idx < 0 || idx >= vertexHandlesGroup.children.length) return;
+      selectedVertexIdx = idx;
+      vertexHandlesGroup.children.forEach((h, i) => {
+        h.material.color.setHex(i === idx ? 0x06b6d4 : 0xfacc15);
+        h.scale.setScalar(i === idx ? 1.25 : 1.0);
+      });
+      document.getElementById('vertex-select').value = idx;
+      syncCoordInputs();
+      if (editMode) {
+        transformControls.attach(vertexHandlesGroup.children[idx]);
+      }
+    }
+
+    transformControls.addEventListener('objectChange', () => {
+      if (!editMode || selectedVertexIdx < 0) return;
+      const handle = vertexHandlesGroup.children[selectedVertexIdx];
+      if (!handle) return;
+      editableVertices[selectedVertexIdx].pos.copy(handle.position);
+      syncCoordInputs();
+      rebuildPolyhedronMesh(false);
+    });
+
+    ['x', 'y', 'z'].forEach(axis => {
+      document.getElementById(`coord-${axis}`).addEventListener('input', (e) => {
+        if (selectedVertexIdx < 0) return;
+        const val = parseFloat(e.target.value);
+        if (Number.isNaN(val)) return;
+        editableVertices[selectedVertexIdx].pos[axis] = val;
+        const handle = vertexHandlesGroup.children[selectedVertexIdx];
+        if (handle) handle.position[axis] = val;
+        rebuildPolyhedronMesh(false);
+      });
+    });
+
+    document.getElementById('vertex-select').addEventListener('change', (e) => {
+      selectVertex(parseInt(e.target.value));
+    });
+
+    document.getElementById('add-vertex-btn').addEventListener('click', () => {
+      const idx = editableVertices.length + 1;
+      const angle = idx * 1.3;
+      const newPos = new THREE.Vector3(
+        +(Math.cos(angle) * 1.1).toFixed(1),
+        1.4,
+        +(Math.sin(angle) * 1.1).toFixed(1)
+      );
+      editableVertices.push({ pos: newPos, label: `P${idx}` });
+      selectedVertexIdx = editableVertices.length - 1;
+      rebuildPolyhedronMesh(true);
+    });
+
+    document.getElementById('del-vertex-btn').addEventListener('click', () => {
+      if (editableVertices.length <= 4 || selectedVertexIdx < 0) return;
+      editableVertices.splice(selectedVertexIdx, 1);
+      selectedVertexIdx = Math.max(0, selectedVertexIdx - 1);
+      rebuildPolyhedronMesh(true);
+    });
+
+    document.getElementById('reset-shape-btn').addEventListener('click', () => {
+      loadShape(currentShapeKey);
+    });
+
+    document.getElementById('edit-mode-btn').addEventListener('click', () => {
+      setEditMode(!editMode);
+    });
+
+    // === 12. КЛИКИ ПО 3D-СЦЕНЕ ===
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    const snapTooltip = document.getElementById('snap-tooltip');
+    let pointerDownPos = null;
+
+    function updateMouse(event) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+    }
+
+    function getEdgeOrSurfaceSnap(event) {
+      updateMouse(event);
+      const hits = raycaster.intersectObjects(edgeHitGroup.children, false);
+      if (hits.length === 0) return null;
+
+      const hit = hits[0];
+      if (isCurved) {
+        return { point: hit.point.clone(), label: 'На поверхности' };
+      }
+
+      const { p1, p2 } = hit.object.userData;
+      const seg = new THREE.Vector3().subVectors(p2, p1);
+      let t = new THREE.Vector3().subVectors(hit.point, p1).dot(seg) / seg.lengthSq();
+      t = Math.max(0, Math.min(1, t));
+
+      let label = 'На ребре';
+      if (t < 0.09) { t = 0; label = 'Вершина'; }
+      else if (t > 0.91) { t = 1; label = 'Вершина'; }
+      else if (Math.abs(t - 0.5) < 0.08) { t = 0.5; label = 'Середина ребра'; }
+
+      return { point: new THREE.Vector3().lerpVectors(p1, p2, t), label };
+    }
+
+    function renderPickedPoints() {
+      clearGroup(pickedGroup);
+      const names = ['M', 'N', 'K'];
+      pickedPoints.forEach((pt, idx) => {
+        addPointDot(pickedGroup, pt, 0.072, 0xef4444, names[idx], '#ef4444');
+      });
+
+      const status = document.getElementById('points-status');
+      if (pickedPoints.length === 3) {
+        const [a, b, c] = pickedPoints;
+        const cross = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
+        status.textContent = cross.length() < 1e-4
+          ? '⚠️ Точки лежат на одной прямой. Сбросьте и выберите заново.'
+          : '✅ Сечение построено (нажмите на ребро, чтобы начать заново).';
+      } else {
+        status.textContent = `Указано точек: ${pickedPoints.length} из 3`;
+      }
+    }
+
+    function resetPickedPoints() {
+      pickedPoints = [];
+      renderPickedPoints();
+      updatePlaneAndSection();
+    }
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (editMode || mode !== 'points') {
+        hoverMarker.visible = false;
+        snapTooltip.style.display = 'none';
+        return;
+      }
+      const snap = getEdgeOrSurfaceSnap(e);
+      if (snap) {
+        hoverMarker.position.copy(snap.point);
+        hoverMarker.visible = true;
+        snapTooltip.textContent = snap.label;
+        snapTooltip.style.left = e.clientX + 'px';
+        snapTooltip.style.top = e.clientY + 'px';
+        snapTooltip.style.display = 'block';
+        renderer.domElement.style.cursor = 'crosshair';
+      } else {
+        hoverMarker.visible = false;
+        snapTooltip.style.display = 'none';
+        renderer.domElement.style.cursor = 'grab';
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (!pointerDownPos || transformControls.dragging || transformControls.axis) return;
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 5) return;
+
+      if (editMode) {
+        updateMouse(e);
+        const hits = raycaster.intersectObjects(vertexHandlesGroup.children, false);
+        if (hits.length > 0) {
+          selectVertex(hits[0].object.userData.vertexIdx);
+        }
+        return;
+      }
+
+      if (mode === 'points') {
+        const snap = getEdgeOrSurfaceSnap(e);
+        if (!snap) return;
+        if (pickedPoints.length >= 3) pickedPoints = [];
+        if (pickedPoints.some(p => p.distanceTo(snap.point) < 0.05)) return;
+
+        pickedPoints.push(snap.point);
+        renderPickedPoints();
+        updatePlaneAndSection();
+      }
+    });
+
+    // === 13. СОБЫТИЯ UI ===
+    document.getElementById('shape-select').addEventListener('change', (e) => {
+      loadShape(e.target.value);
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        mode = btn.dataset.mode;
+
+        document.getElementById('sliders-panel').classList.toggle('hidden', mode !== 'sliders');
+        document.getElementById('points-panel').classList.toggle('hidden', mode !== 'points');
+        hoverMarker.visible = false;
+        snapTooltip.style.display = 'none';
+        pickedGroup.visible = (mode === 'points');
+        updatePlaneAndSection();
+      });
+    });
+
+    ['yaw', 'pitch', 'offset'].forEach(id => {
+      const el = document.getElementById(`slider-${id}`);
+      const valEl = document.getElementById(`val-${id}`);
+      el.addEventListener('input', () => {
+        valEl.textContent = id === 'offset' ? parseFloat(el.value).toFixed(2) : `${el.value}°`;
+        updatePlaneAndSection();
+      });
+    });
+
+    document.getElementById('clear-points-btn').addEventListener('click', resetPickedPoints);
+
+    document.getElementById('chk-trace').addEventListener('change', (e) => {
+      traceEnabled = e.target.checked;
+      if (traceEnabled) traceStep = 1;
+      updatePlaneAndSection();
+    });
+
+    document.getElementById('close-trace-btn').addEventListener('click', () => {
+      traceEnabled = false;
+      document.getElementById('chk-trace').checked = false;
+      updatePlaneAndSection();
+    });
+
+    document.getElementById('trace-prev-btn').addEventListener('click', () => {
+      traceStep = Math.max(1, traceStep - 1);
+      updatePlaneAndSection();
+    });
+
+    document.getElementById('trace-next-btn').addEventListener('click', () => {
+      traceStep = Math.min(5, traceStep + 1);
+      updatePlaneAndSection();
+    });
+
+    document.querySelectorAll('.trace-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        traceStep = parseInt(dot.dataset.step);
+        updatePlaneAndSection();
+      });
+    });
+
+    ['chk-plane', 'chk-clip', 'chk-flip'].forEach(id => {
+      document.getElementById(id).addEventListener('change', updatePlaneAndSection);
+    });
+
+    document.getElementById('chk-labels').addEventListener('change', (e) => {
+      labelsGroup.visible = e.target.checked;
+    });
+
+    document.getElementById('reset-cam-btn').addEventListener('click', () => {
+      camera.position.set(4.5, 3.4, 4.9);
+      controls.target.set(0, 0, 0);
+      controls.update();
+    });
+
+    document.getElementById('theme-btn').addEventListener('click', (e) => {
+      isLightTheme = !isLightTheme;
+      document.body.classList.toggle('light', isLightTheme);
+      e.target.textContent = isLightTheme ? '🌙 Тёмная' : '☀️ Светлая';
+
+      scene.background = new THREE.Color(isLightTheme ? 0xf1f5f9 : 0x0f172a);
+      scene.remove(gridHelper);
+      gridHelper = new THREE.GridHelper(
+        10, 20,
+        isLightTheme ? 0x94a3b8 : 0x334155,
+        isLightTheme ? 0xcbd5e1 : 0x1e293b
+      );
+      gridHelper.position.y = -1.65;
+      scene.add(gridHelper);
+
+      if (isCurved) buildCurvedShape(currentShapeKey);
+      else rebuildPolyhedronMesh(true);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // === 14. СТАРТ ===
+    loadShape('cube');
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
